@@ -1,0 +1,253 @@
+/**
+ *------
+ * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
+ * deadMansDraw implementation : © <Your name here> <Your email address here>
+ *
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * See http://en.boardgamearena.com/#!doc/Studio for more information.
+ * -----
+ *
+ * deadmansdraw.css
+ *
+ * deadMansDraw stylesheet
+ *
+ */
+
+/*
+    This is the CSS stylesheet of your game User Interface.
+    
+    Styles defined on this file will be applied to the HTML elements you define in your
+    HTML template (deadmansdraw_deadmansdraw.tpl), and to HTML elements you create dynamically
+    (in deadmansdraw.js).
+    
+    Usually, you are using CSS to:
+    
+    1°) define the overall layout of your game
+        (ex: place the board on the top left, place player's hand beside, place the deck on the right, ...).
+
+    2°) create your CSS-sprites:
+        All images of your games should be gathered into a small number of image files. Then, using
+        background-image and background-position CSS properties, you create HTML blocks that can 
+        display these images correctly (see example below).
+    
+    3°) ... anything else:
+        It is really easy to add and remove CSS classes dynamically from your Javascript with
+        dojo.addClass and dojo.removeClass. It is also easy to check if an element has a class
+        (dojo.hasClass) or to get all elements with a specific class (dojo.query). This is why,
+        very often, using CSS classes for the logic of your user interface allow you to do complex
+        thing easily.
+        
+        
+     Note: on the production platform, this file will be compressed and comments will be removed.
+           Consequently, don't hesitate to put as many comments as necessary.
+*/
+
+/* Note: you must not use any @import directive */
+
+/********* You can start writing your CSS below this line: **********/
+
+#playertables {
+  position: relative;
+  width: 100%;
+}
+
+.playertablename {
+  font-weight: bold;
+}
+
+.playertable {
+  position: absolute;
+  text-align: center;
+  width: 180px;
+  height: 130px;
+}
+
+/* Player table area: now supports two rows of columns */
+.playertablecard {
+  position: relative;
+  height: 680px;
+  width: 1278px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  background: url(img/playmat.png) center center no-repeat;
+  background-size: contain;
+  box-sizing: border-box;
+  margin-top: 6px;
+  padding-top: 142px;
+  padding-bottom: 283px;
+  padding-left: 12px;
+  padding-right: 245px;
+  gap: 4px;
+}
+
+/* Each row of card type columns */
+.playertablecard-row {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  align-content: flex-start;
+  justify-content: space-around;
+  width: 100%;
+  margin-bottom: 2px;
+}
+
+/* Each card type column inside the player area */
+.playertablecard-typecol {
+  position: relative;
+  min-width: 146px;
+  width: 146px !important;
+  margin-right: 16px;
+  display: flex;
+  align-items: flex-start;
+  height: 100%;
+}
+
+/* Cards inside the column: absolutely positioned for overlay */
+.playertablecard-typecol .card-face {
+  position: absolute;
+  left: 0;
+  /* top is set inline by JS for overlay */
+  transition: top 0.2s, left 0.2s;
+}
+
+/* Ensure columns don't collapse if empty */
+.playertablecard-typecol:empty {
+  min-width: 0;
+  width: 0;
+  margin-right: 0;
+}
+
+/*** cards on table ***/
+
+.card {
+  width: 146px;
+  height: 204px;
+  border-radius: 8px;
+  margin: 5px;
+  background-repeat: no-repeat;
+  box-shadow: 0 0 6px #000;
+}
+
+.card-face {
+  position: relative;
+  left: 0 !important;
+  background-image: url("img/cards.jpg");
+}
+
+.card-back {
+  background-image: url("img/back.jpg");
+}
+
+.card_container {
+  display: flex;
+  column-gap: 20px;
+  padding: 20px;
+}
+
+.pile_container {
+  column-gap: 20px;
+  padding: 5px;
+  min-height: 220px;
+  height: 220px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  margin-bottom: 12px;
+  background: rgba(0, 0, 0, 0.03);
+  border-radius: 8px;
+  border: 1px solid #ddd;
+  box-sizing: border-box;
+}
+
+.tabledeck {
+  position: relative;
+  padding: 2px;
+}
+
+#deck {
+  text-align: center;
+}
+
+.deck_count {
+  color: #fff;
+  display: block;
+  background: rgb(0, 0, 0, 0.7);
+  margin-top: 8px;
+}
+
+.discard {
+  transform: rotate(-90deg);
+  margin-inline: 30px;
+}
+
+/* Espaço fixo para área de cartas de cada jogador */
+.playerarea {
+  margin-bottom: 10px;
+}
+/* Destaque visual para cartas que causaram o bust */
+.bust-highlight {
+  box-shadow: 0 0 0 4px #ff3333, 0 0 10px 4px #ff3333;
+  border-radius: 8px;
+  z-index: 10;
+  position: relative;
+  transition: box-shadow 0.2s;
+}
+
+/* typecols */
+/* .typecol-anchor {
+  left: 30px;
+}
+.typecol-hook {
+  left: 60px;
+}
+.typecol-cannon .typecol-key .typecol-chest .typecol-map {
+  left: 30px;
+}
+.typecol-oracle .typecol-sword .typecol-mermaid .typecol-kraken {
+  left: 60px;
+} */
+
+/* Overlay that shows the array of type_arg values for the column (displayed above the top card) */
+.playertablecard-typecol .type-stack-overlay {
+  position: absolute;
+  /* place to the right of the card column */
+  left: calc(100% + 8px);
+  top: 30px;
+  color: #000;
+  font-size: 18px;
+  line-height: 1;
+  padding: 6px 8px;
+  z-index: 2000;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 24px;
+}
+
+/* Each number in the vertical stack */
+.playertablecard-typecol .type-stack-overlay .type-stack-num {
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* Highlight deck when current player can draw */
+#deck.deck-clickable {
+  box-shadow: 0 0 0 3px rgba(30, 144, 255, 0.9);
+  cursor: pointer;
+  transition: box-shadow 0.15s ease-in-out, transform 0.08s;
+}
+
+/* Subtle press effect */
+#deck.deck-clickable:active {
+  transform: translateY(1px);
+}
