@@ -108,16 +108,33 @@ class Game extends \Table
             $this->gamestate->nextState("pass");
         } else {
             // Chama o efeito da carta, se houver
-            require_once(__DIR__ . '/CardEffects.php');
-            $cardEffects = new \Bga\Games\deadMansDraw\CardEffects();
+            require_once(__DIR__ . '/EffectsEngine.php');
+            $effectsEngine = new \Bga\Games\deadMansDraw\EffectsEngine();
     
             // Give some extra time to the active player when he completed an action
             $this->giveExtraTime($player_id);
             
-            $cardEffects->resolveCardEffect($this, $player_id, $currentCard);
-            $this->gamestate->nextState('drawCard');
+            $effectsEngine->resolveCardEffect($this, $player_id, $currentCard);
+            $this->gamestate->nextState('resolveSuitAbility');
         }
     }
+
+    // Player chooses one card from the revealed discard (map effect)
+    // public function actChooseDiscardCard(int $card_id) // TODO: Implement this action as Map effect
+    // {
+    //     $player_id = (int)$this->getActivePlayerId();
+
+    //     var_dump($card_id);
+        
+    //     require_once(__DIR__ . '/EffectsEngine.php');
+    //     $effectsEngine = new \Bga\Games\deadMansDraw\EffectsEngine();
+
+    //     // Delegate validation, moving and notifying to EffectsEngine
+    //     $effectsEngine->chooseDiscardCard($this, $player_id, $card_id);
+
+    //     // Continue game as after a normal draw
+    //     $this->gamestate->nextState('drawCard');
+    // }
 
     public function countCardsAndNotify($notifType, $message, $notifObject = []) {
         $deck_count = $this->cards->countCardInLocation('deck');

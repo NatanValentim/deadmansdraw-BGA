@@ -218,7 +218,7 @@
   left: calc(100% + 8px);
   top: 30px;
   color: #000;
-  font-size: 18px;
+  font-size: 28px;
   line-height: 1;
   padding: 6px 8px;
   z-index: 2000;
@@ -250,4 +250,20 @@
 /* Subtle press effect */
 #deck.deck-clickable:active {
   transform: translateY(1px);
+}
+
+/* Revealed discard choice overlay */
+#revealed-discard-overlay {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  max-width: 760px;
+}
+
+#revealed-discard-overlay button {
+  background: #fff;
+  border: 1px solid #666;
+  cursor: pointer;
+}
+
+#revealed-discard-overlay button:hover {
+  background: #f0f8ff;
 }

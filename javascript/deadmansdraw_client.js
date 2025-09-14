@@ -208,7 +208,10 @@ define([
             self.addActionButton(
               "actPass-btn",
               _("Pass"),
-              () => self.bgaPerformAction("actPass"),
+              () => {
+                this.restore_deck_visuals(self);
+                self.bgaPerformAction("actPass");
+              },
               null,
               null,
               "gray"
@@ -276,6 +279,7 @@ define([
       console.log("notifications subscriptions setup (client)");
 
       dojo.subscribe("drawCard", self, "notify_drawCard");
+      dojo.subscribe("oracleReveal", self, "notify_oracleReveal");
       dojo.subscribe("playerBust", self, "notify_playerBust");
       dojo.subscribe(
         "cardsDiscardedAfterBust",
@@ -328,6 +332,13 @@ define([
           renderer.updateColumnDisplay(self, playerId, t);
         }
       }
+
+      // restore deck visuals in case oracle peek was active
+      const deckElem = document.getElementById("deck");
+      if (deckElem) {
+        deckElem.style.backgroundPosition = "";
+        deckElem.style.border = "";
+      }
     },
 
     notify_playerBust: function (self, notif) {
@@ -371,13 +382,167 @@ define([
         `Card received: ${notif.args.value.type}-${notif.args.value.type_arg}`,
         notif
       );
-      this.playCardOnTable(
-        self,
-        notif.args.player_id,
-        notif.args.value,
-        notif.args.value.id
-      );
+
+      // If the draw included revealed_discard (Map effect), and it's for the current player,
+      // show a choice overlay so the player can pick one of the revealed discard cards.
+      if (
+        notif.args.revealed_discard &&
+        Array.isArray(notif.args.revealed_discard) &&
+        notif.args.player_id == self.getActivePlayerId()
+      ) {
+        // Render the drawn card on table as usual
+        this.playCardOnTable(
+          self,
+          notif.args.player_id,
+          notif.args.value,
+          notif.args.value.id
+        );
+        // show choice UI
+        this.showRevealedDiscardChoice(self, notif.args.revealed_discard);
+      } else {
+        this.playCardOnTable(
+          self,
+          notif.args.player_id,
+          notif.args.value,
+          notif.args.value.id
+        );
+      }
+
+      // restore deck visuals to default after a draw (reset any oracle peek)
+      this.restore_deck_visuals(self);
       this.update_cards_piles(self, notif);
+    },
+
+    restore_deck_visuals: function (self) {
+      // TODO: resolve anchoor visual for other players
+      // restore deck visuals to default after a draw (reset any oracle peek)
+      const deckElem = document.getElementById("deck");
+      if (deckElem) {
+        deckElem.style.backgroundPosition = "";
+        deckElem.classList.remove("card-face");
+        deckElem.classList.add("card-back");
+        deckElem.style.border = "";
+      }
+    },
+
+    notify_oracleReveal: function (self, notif) {
+      console.log(
+        `Card reveiled: ${notif.args.top_card.type}-${notif.args.top_card.type_arg}`,
+        notif
+      );
+
+      // Display the top card artwork on the deck and set a green border for peek
+      if (!notif.args || !notif.args.top_card) return;
+      const top = notif.args.top_card;
+      const deckElem = document.getElementById("deck");
+      if (!deckElem) return;
+
+      const localCard = this.calculateLocalSpritePosition(self, top);
+
+      deckElem.style.backgroundPosition = `${localCard.x}% ${localCard.y}%`;
+      deckElem.classList.add("card-face");
+      deckElem.classList.remove("card-back");
+      // green border to indicate oracle peek
+      deckElem.style.border = "3px solid #2ecc71";
+    },
+
+    // Render a simple overlay allowing the active player to choose one of revealed discard cards
+    showRevealedDiscardChoice: function (self, revealed) {
+      // create overlay container
+      let overlay = document.getElementById("revealed-discard-overlay");
+      if (!overlay) {
+        overlay = document.createElement("div");
+        overlay.id = "revealed-discard-overlay";
+        overlay.style.position = "fixed";
+        overlay.style.left = "50%";
+        overlay.style.top = "20%";
+        overlay.style.transform = "translateX(-50%)";
+        overlay.style.background = "rgba(255,255,255,0.98)";
+        overlay.style.border = "2px solid #333";
+        overlay.style.padding = "12px";
+        overlay.style.zIndex = 99999;
+        overlay.style.display = "flex";
+        overlay.style.gap = "8px";
+        overlay.style.borderRadius = "6px";
+        document.body.appendChild(overlay);
+      }
+      overlay.innerHTML = "";
+
+      const info = document.createElement("div");
+      info.textContent = _(
+        "Choose a card from discard to place in your play area"
+      );
+      info.style.flexBasis = "100%";
+      info.style.width = "100%";
+      info.style.marginBottom = "6px";
+      overlay.appendChild(info);
+
+      revealed.forEach((card) => {
+        // create a button that contains the card image (sprite) and a label
+        const btn = document.createElement("button");
+        btn.style.minWidth = "96px";
+        btn.style.padding = "6px";
+        btn.style.borderRadius = "6px";
+        btn.style.display = "flex";
+        btn.style.flexDirection = "column";
+        btn.style.alignItems = "center";
+        btn.style.gap = "6px";
+
+        // card artwork div
+        const art = document.createElement("div");
+        art.className = "card card-face";
+        art.style.width = "150px";
+        art.style.height = "208px";
+        art.style.backgroundRepeat = "no-repeat";
+
+        // Use server-provided x/y if present, otherwise compute like playCardOnTable
+        if (typeof card.x !== "undefined" && typeof card.y !== "undefined") {
+          art.style.backgroundPosition = `${card.x}% ${card.y}%`;
+        } else {
+          // compute local sprite coords
+          const localCard = this.calculateLocalSpritePosition(self, card);
+          art.style.backgroundPosition = `${localCard.x}% ${localCard.y}%`;
+        }
+
+        btn.appendChild(art);
+
+        btn.addEventListener("click", function () {
+          // send action to server
+          self.bgaPerformAction("actChooseDiscardCard", { card_id: card.id });
+          // remove overlay
+          overlay.parentNode && overlay.parentNode.removeChild(overlay);
+        });
+        overlay.appendChild(btn);
+      });
+    },
+
+    calculateLocalSpritePosition: function (self, card) {
+      const suits = [
+        "anchor",
+        "cannon",
+        "key",
+        "chest",
+        "hook",
+        "kraken",
+        "oracle",
+        "map",
+        "sword",
+        "mermaid",
+      ];
+      const typeIndex = suits.indexOf(card.type);
+      const typeArg = Number(card.type_arg);
+      let cardIndex;
+      if (card.type === "mermaid") {
+        cardIndex = typeIndex * 6 + (typeArg - 4);
+      } else {
+        cardIndex = typeIndex * 6 + (typeArg - 2);
+      }
+      const col = cardIndex % 10;
+      const row = Math.floor(cardIndex / 10);
+      const x = col * 11.1111;
+      const y = row * 16.6667;
+
+      return { x, y };
     },
 
     update_cards_piles: function (self, notif) {

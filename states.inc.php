@@ -76,6 +76,8 @@ $machinestates = [
         ],
         "transitions" => [
             "drawCard" => 3,
+            // allow code to call nextState('resolveSuitAbility')
+            "resolveSuitAbility" => 3,
             "pass" => 4,
             "bustDelay" => 5 // Adiciona a transição para o novo estado
         ]
@@ -88,7 +90,8 @@ $machinestates = [
         "type" => "game",
         "action" => "resolveSuitAbility",
         "transitions" => [
-            "playAgain" => 2
+            "playAgain" => 2,
+            "nextPlayer" => 4
         ]
     ],
 

@@ -130,6 +130,10 @@ define([
       return client.notify_cardPlayed(this, notif);
     },
 
+    notify_oracleReveal: function (notif) {
+      return client.notify_oracleReveal(this, notif);
+    },
+
     notify_playerBust: function (notif) {
       return client.notify_playerBust(this, notif);
     },
